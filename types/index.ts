@@ -78,6 +78,7 @@ export interface VehiculeTransporteur {
   types_colis_acceptes?: TypeColis[]
   equipements?: string[]
   carte_grise_url?: string
+  photos_vehicule_urls?: string[]
   photo_vehicule_url?: string
   statut_verification: StatutVerification
   motif_rejet?: string

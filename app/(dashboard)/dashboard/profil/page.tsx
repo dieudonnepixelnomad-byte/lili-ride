@@ -40,8 +40,8 @@ interface VehiculeFormState {
   equipements: string[]
   carteGriseFile: File | null
   carteGriseStored: string | null
-  photoVehiculeFile: File | null
-  photoVehiculeStored: string | null
+  photoVehiculeFiles: File[]
+  photoVehiculeStored: string[]
 }
 
 function emptyVehiculeForm(): VehiculeFormState {
@@ -61,8 +61,8 @@ function emptyVehiculeForm(): VehiculeFormState {
     equipements: [],
     carteGriseFile: null,
     carteGriseStored: null,
-    photoVehiculeFile: null,
-    photoVehiculeStored: null,
+    photoVehiculeFiles: [],
+    photoVehiculeStored: [],
   }
 }
 
@@ -334,8 +334,10 @@ export default function ProfilPage() {
       equipements: v.equipements ?? [],
       carteGriseFile: null,
       carteGriseStored: v.carte_grise_url ?? null,
-      photoVehiculeFile: null,
-      photoVehiculeStored: v.photo_vehicule_url ?? null,
+      photoVehiculeFiles: [],
+      photoVehiculeStored: v.photos_vehicule_urls?.length
+        ? v.photos_vehicule_urls
+        : v.photo_vehicule_url ? [v.photo_vehicule_url] : [],
     })
     setVehiculeError('')
   }
@@ -364,13 +366,18 @@ export default function ProfilPage() {
       if (!authUser) throw new Error('Non authentifié')
 
       let carteGriseUrl = vehiculeForm.carteGriseStored
-      let photoVehiculeUrl = vehiculeForm.photoVehiculeStored
+      let photoVehiculeUrls = vehiculeForm.photoVehiculeStored
 
       if (vehiculeForm.carteGriseFile) {
         carteGriseUrl = await uploadVehiculeDoc(authUser.id, vehiculeForm.carteGriseFile, 'documents', 'carte-grise')
       }
-      if (vehiculeForm.photoVehiculeFile) {
-        photoVehiculeUrl = await uploadVehiculeDoc(authUser.id, vehiculeForm.photoVehiculeFile, 'photos', 'vehicule')
+      if (vehiculeForm.photoVehiculeFiles.length) {
+        const uploadedPhotos = await Promise.all(
+          vehiculeForm.photoVehiculeFiles.map((file, index) =>
+            uploadVehiculeDoc(authUser.id, file, 'photos', `vehicule-${index}`),
+          ),
+        )
+        photoVehiculeUrls = [...photoVehiculeUrls, ...uploadedPhotos]
       }
 
       const payload = {
@@ -389,7 +396,9 @@ export default function ProfilPage() {
         types_colis_acceptes: vehiculeForm.types_colis_acceptes,
         equipements: vehiculeForm.equipements,
         carte_grise_url: carteGriseUrl,
-        photo_vehicule_url: photoVehiculeUrl,
+        photos_vehicule_urls: photoVehiculeUrls,
+        // Legacy field used by the existing covoiturage cards and verifications.
+        photo_vehicule_url: photoVehiculeUrls[0] ?? null,
         // Toute modification d'un véhicule déjà créé doit être revue avant
         // qu'il puisse de nouveau être utilisé dans une annonce vérifiée.
         ...(soumettre || editingVehiculeId ? { statut_verification: 'en_attente' as const } : {}),
@@ -897,7 +906,6 @@ function VehiculeFormInline({ form, setForm, onSave, onCancel, saving, error, ca
 
       {[
         { label: 'Carte grise', ref: carteGriseRef, fileKey: 'carteGriseFile' as const, storedKey: 'carteGriseStored' as const, required: true },
-        { label: 'Photo du véhicule', ref: photoVehiculeRef, fileKey: 'photoVehiculeFile' as const, storedKey: 'photoVehiculeStored' as const, required: false },
       ].map(({ label, ref, fileKey, storedKey, required }) => (
         <div key={label} style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '12px 0', borderBottom: '1px solid var(--line)' }}>
           <div style={{ flex: 1 }}>
@@ -929,6 +937,38 @@ function VehiculeFormInline({ form, setForm, onSave, onCancel, saving, error, ca
           </div>
         </div>
       ))}
+
+      <div className="field">
+        <label className="field-label">Photos du véhicule <span style={{ color: 'var(--muted)', fontWeight: 400 }}>({form.photoVehiculeStored.length + form.photoVehiculeFiles.length}/5)</span></label>
+        <p style={{ fontSize: 13, color: 'var(--ink-3)', margin: '4px 0 10px' }}>Ajoutez jusqu’à cinq vues du même véhicule. La première sert de photo principale.</p>
+
+        {(form.photoVehiculeStored.length > 0 || form.photoVehiculeFiles.length > 0) && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 10 }}>
+            {form.photoVehiculeStored.map((_, index) => (
+              <div key={`stored-${index}`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 13, padding: '8px 10px', border: '1px solid var(--line)', borderRadius: 6 }}>
+                <span>Photo enregistrée {index + 1}{index === 0 ? ' · principale' : ''}</span>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => update({ photoVehiculeStored: form.photoVehiculeStored.filter((_, photoIndex) => photoIndex !== index) })}>Retirer</button>
+              </div>
+            ))}
+            {form.photoVehiculeFiles.map((file, index) => (
+              <div key={`${file.name}-${index}`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 13, padding: '8px 10px', border: '1px solid var(--line)', borderRadius: 6 }}>
+                <span style={{ color: 'var(--warning)' }}>À envoyer : {file.name}</span>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => update({ photoVehiculeFiles: form.photoVehiculeFiles.filter((_, photoIndex) => photoIndex !== index) })}>Retirer</button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {form.photoVehiculeStored.length + form.photoVehiculeFiles.length < 5 && <>
+          <input ref={photoVehiculeRef} type="file" accept="image/*" multiple style={{ display: 'none' }}
+            onChange={e => {
+              const remaining = 5 - form.photoVehiculeStored.length - form.photoVehiculeFiles.length
+              update({ photoVehiculeFiles: [...form.photoVehiculeFiles, ...Array.from(e.target.files ?? []).slice(0, remaining)] })
+              if (photoVehiculeRef.current) photoVehiculeRef.current.value = ''
+            }} />
+          <button type="button" className="btn btn-outline btn-sm" onClick={() => photoVehiculeRef.current?.click()}>+ Ajouter des photos</button>
+        </>}
+      </div>
 
       {error && <div className="notice warn">{error}</div>}
 

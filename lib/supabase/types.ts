@@ -89,6 +89,7 @@ export interface Database {
           types_colis_acceptes: string[] | null
           equipements: string[] | null
           carte_grise_url: string | null
+          photos_vehicule_urls: string[]
           photo_vehicule_url: string | null
           statut_verification: 'non_soumis' | 'en_attente' | 'vérifié' | 'rejeté'
           motif_rejet: string | null
@@ -113,6 +114,7 @@ export interface Database {
           types_colis_acceptes?: string[] | null
           equipements?: string[] | null
           carte_grise_url?: string | null
+          photos_vehicule_urls?: string[]
           photo_vehicule_url?: string | null
           statut_verification?: 'non_soumis' | 'en_attente' | 'vérifié' | 'rejeté'
           motif_rejet?: string | null

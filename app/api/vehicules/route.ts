@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
 
   const { data: vehiculeProfil } = await supabase
     .from('vehicules_transporteur')
-    .select('marque, modele, annee, couleur, carburant, boite, nb_places, equipements, carte_grise_url, photo_vehicule_url')
+    .select('marque, modele, annee, couleur, carburant, boite, nb_places, equipements, carte_grise_url, photos_vehicule_urls, photo_vehicule_url')
     .eq('id', parsed.data.vehicule_transporteur_id)
     .eq('user_id', user.id)
     .single()
@@ -54,9 +54,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Complétez la marque, le modèle et le nombre de places dans Mes véhicules avant de publier.' }, { status: 400 })
   }
 
-  const photoUrl = vehiculeProfil.photo_vehicule_url
-    ? supabase.storage.from('photos').getPublicUrl(vehiculeProfil.photo_vehicule_url).data.publicUrl
-    : null
+  // `photo_vehicule_url` is retained for vehicles created before migration 014.
+  const photoPaths: string[] = vehiculeProfil.photos_vehicule_urls?.length
+    ? vehiculeProfil.photos_vehicule_urls
+    : vehiculeProfil.photo_vehicule_url ? [vehiculeProfil.photo_vehicule_url] : []
+  const photoUrls = photoPaths.map(path => supabase.storage.from('photos').getPublicUrl(path).data.publicUrl)
 
   const { data: vehicule, error } = await supabase
     .from('vehicules')
@@ -70,7 +72,7 @@ export async function POST(req: NextRequest) {
       boite: vehiculeProfil.boite,
       nb_places: vehiculeProfil.nb_places,
       equipements: vehiculeProfil.equipements,
-      photos_urls: photoUrl ? [photoUrl] : [],
+      photos_urls: photoUrls,
       carte_grise_url: vehiculeProfil.carte_grise_url,
       user_id: user.id,
       disponible: true,
