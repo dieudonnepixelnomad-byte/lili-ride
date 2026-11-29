@@ -432,8 +432,33 @@ export default function ProfilPage() {
   }
 
   async function supprimerVehicule(vehiculeId: string) {
-    await supabase.from('vehicules_transporteur').delete().eq('id', vehiculeId)
+    const vehicule = vehicules.find(v => v.id === vehiculeId)
+    if (!vehicule) return
+
+    setVehiculeError('')
+    const { error: deleteError } = await supabase.from('vehicules_transporteur').delete().eq('id', vehiculeId)
+    if (deleteError) {
+      setVehiculeError(`Impossible de supprimer ce véhicule : ${deleteError.message}`)
+      return
+    }
+
+    // A listing still linked to this vehicle blocks the database deletion. Only
+    // clean storage after that deletion has succeeded, so its gallery remains intact.
+    const photoPaths = [...new Set([
+      ...(vehicule.photos_vehicule_urls ?? []),
+      ...(vehicule.photo_vehicule_url ? [vehicule.photo_vehicule_url] : []),
+    ])]
+    if (photoPaths.length) {
+      const { error: storageError } = await supabase.storage.from('photos').remove(photoPaths)
+      if (storageError) {
+        setVehiculeError(`Le véhicule a été supprimé, mais certaines photos n’ont pas pu être retirées du stockage : ${storageError.message}`)
+      }
+    }
     setVehicules(vs => vs.filter(v => v.id !== vehiculeId))
+  }
+
+  function getVehiclePhotoUrl(path: string) {
+    return supabase.storage.from('photos').getPublicUrl(path).data.publicUrl
   }
 
   async function soumettreVehicule(vehiculeId: string, carteGriseUrl: string | undefined) {
@@ -749,6 +774,7 @@ export default function ProfilPage() {
                       error={vehiculeError}
                       carteGriseRef={carteGriseRef}
                       photoVehiculeRef={photoVehiculeRef}
+                      getVehiclePhotoUrl={getVehiclePhotoUrl}
                     />
                   </div>
                 )}
@@ -773,6 +799,7 @@ export default function ProfilPage() {
                   error={vehiculeError}
                   carteGriseRef={carteGriseRef}
                   photoVehiculeRef={photoVehiculeRef}
+                  getVehiclePhotoUrl={getVehiclePhotoUrl}
                 />
               </div>
             )}
@@ -792,9 +819,10 @@ interface VehiculeFormInlineProps {
   error: string
   carteGriseRef: React.RefObject<HTMLInputElement | null>
   photoVehiculeRef: React.RefObject<HTMLInputElement | null>
+  getVehiclePhotoUrl: (path: string) => string
 }
 
-function VehiculeFormInline({ form, setForm, onSave, onCancel, saving, error, carteGriseRef, photoVehiculeRef }: VehiculeFormInlineProps) {
+function VehiculeFormInline({ form, setForm, onSave, onCancel, saving, error, carteGriseRef, photoVehiculeRef, getVehiclePhotoUrl }: VehiculeFormInlineProps) {
   function update(patch: Partial<VehiculeFormState>) {
     setForm(f => f ? { ...f, ...patch } : null)
   }
@@ -944,9 +972,12 @@ function VehiculeFormInline({ form, setForm, onSave, onCancel, saving, error, ca
 
         {(form.photoVehiculeStored.length > 0 || form.photoVehiculeFiles.length > 0) && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 10 }}>
-            {form.photoVehiculeStored.map((_, index) => (
-              <div key={`stored-${index}`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 13, padding: '8px 10px', border: '1px solid var(--line)', borderRadius: 6 }}>
-                <span>Photo enregistrée {index + 1}{index === 0 ? ' · principale' : ''}</span>
+            {form.photoVehiculeStored.map((path, index) => (
+              <div key={path} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, fontSize: 13, padding: '8px 10px', border: '1px solid var(--line)', borderRadius: 6 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <img src={getVehiclePhotoUrl(path)} alt={`Photo ${index + 1} du véhicule`} width={72} height={54} style={{ objectFit: 'cover', borderRadius: 4, border: '1px solid var(--line)' }} />
+                  <span>Photo enregistrée {index + 1}{index === 0 ? ' · principale' : ''}</span>
+                </div>
                 <button type="button" className="btn btn-ghost btn-sm" onClick={() => update({ photoVehiculeStored: form.photoVehiculeStored.filter((_, photoIndex) => photoIndex !== index) })}>Retirer</button>
               </div>
             ))}
