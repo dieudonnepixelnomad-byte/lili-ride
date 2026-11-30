@@ -399,9 +399,10 @@ export default function ProfilPage() {
         photos_vehicule_urls: photoVehiculeUrls,
         // Legacy field used by the existing covoiturage cards and verifications.
         photo_vehicule_url: photoVehiculeUrls[0] ?? null,
-        // Toute modification d'un véhicule déjà créé doit être revue avant
-        // qu'il puisse de nouveau être utilisé dans une annonce vérifiée.
-        ...(soumettre || editingVehiculeId ? { statut_verification: 'en_attente' as const } : {}),
+        // Les modifications courantes conservent la validation. La base relance
+        // automatiquement le contrôle uniquement si la carte grise ou l'identité
+        // réglementaire du véhicule a changé.
+        ...(soumettre ? { statut_verification: 'en_attente' as const } : {}),
       }
 
       if (editingVehiculeId) {
@@ -761,9 +762,9 @@ export default function ProfilPage() {
                 </div>
 
                 {editingVehiculeId === v.id && vehiculeForm && (
-                  <div style={{ marginTop: 20, paddingTop: 20, borderTop: '1px solid var(--line)' }}>
-                    <div className="notice warn" style={{ marginBottom: 16 }}>
-                      Toute modification remet ce véhicule en attente de vérification.
+                    <div style={{ marginTop: 20, paddingTop: 20, borderTop: '1px solid var(--line)' }}>
+                    <div className="notice" style={{ marginBottom: 16 }}>
+                      Vos changements de présentation restent immédiatement actifs. Seuls le remplacement de la carte grise ou un changement de plaque, marque, modèle ou année relancent une vérification.
                     </div>
                     <VehiculeFormInline
                       form={vehiculeForm}
@@ -772,6 +773,7 @@ export default function ProfilPage() {
                       onCancel={cancelVehiculeForm}
                       saving={vehiculeSaving}
                       error={vehiculeError}
+                      canSubmit={v.statut_verification !== 'vérifié'}
                       carteGriseRef={carteGriseRef}
                       photoVehiculeRef={photoVehiculeRef}
                       getVehiclePhotoUrl={getVehiclePhotoUrl}
@@ -797,6 +799,7 @@ export default function ProfilPage() {
                   onCancel={cancelVehiculeForm}
                   saving={vehiculeSaving}
                   error={vehiculeError}
+                  canSubmit
                   carteGriseRef={carteGriseRef}
                   photoVehiculeRef={photoVehiculeRef}
                   getVehiclePhotoUrl={getVehiclePhotoUrl}
@@ -817,12 +820,13 @@ interface VehiculeFormInlineProps {
   onCancel: () => void
   saving: boolean
   error: string
+  canSubmit: boolean
   carteGriseRef: React.RefObject<HTMLInputElement | null>
   photoVehiculeRef: React.RefObject<HTMLInputElement | null>
   getVehiclePhotoUrl: (path: string) => string
 }
 
-function VehiculeFormInline({ form, setForm, onSave, onCancel, saving, error, carteGriseRef, photoVehiculeRef, getVehiclePhotoUrl }: VehiculeFormInlineProps) {
+function VehiculeFormInline({ form, setForm, onSave, onCancel, saving, error, canSubmit, carteGriseRef, photoVehiculeRef, getVehiclePhotoUrl }: VehiculeFormInlineProps) {
   function update(patch: Partial<VehiculeFormState>) {
     setForm(f => f ? { ...f, ...patch } : null)
   }
@@ -944,7 +948,7 @@ function VehiculeFormInline({ form, setForm, onSave, onCancel, saving, error, ca
               {form[fileKey] ? (
                 <span style={{ color: 'var(--warning)' }}>En attente : {(form[fileKey] as File).name}</span>
               ) : form[storedKey] ? (
-                <span style={{ color: 'var(--success)' }}>✓ Document fourni</span>
+                <span style={{ color: 'var(--success)' }}>✓ Document fourni — le remplacer relancera une vérification</span>
               ) : (
                 <span style={{ color: required ? 'var(--danger)' : 'var(--ink-3)' }}>Non fourni</span>
               )}
@@ -1007,10 +1011,12 @@ function VehiculeFormInline({ form, setForm, onSave, onCancel, saving, error, ca
         <button type="submit" className="btn btn-outline" disabled={saving}>
           {saving ? 'Sauvegarde…' : 'Enregistrer'}
         </button>
-        <button type="button" className="btn btn-primary" disabled={saving}
-          onClick={e => onSave(e as unknown as React.FormEvent, true)}>
-          Enregistrer et soumettre
-        </button>
+        {canSubmit ? (
+          <button type="button" className="btn btn-primary" disabled={saving}
+            onClick={e => onSave(e as unknown as React.FormEvent, true)}>
+            Enregistrer et soumettre
+          </button>
+        ) : null}
         <button type="button" className="btn btn-ghost" onClick={onCancel}>Annuler</button>
       </div>
     </form>

@@ -43,14 +43,26 @@ export async function PATCH(req: NextRequest, { params }: Params) {
 
   const table = type === 'trajet' ? 'trajets' : 'vehicules'
   const findResult = type === 'vehicule'
-    ? await supabase.from('vehicules').select('id, statut_carte_grise').eq('id', id).maybeSingle()
+    ? await supabase.from('vehicules').select('id, vehicule_transporteur_id').eq('id', id).maybeSingle()
     : await supabase.from('trajets').select('id').eq('id', id).maybeSingle()
   const { data: annonce, error: findError } = findResult
 
   if (findError) return NextResponse.json({ error: findError.message }, { status: 500 })
   if (!annonce) return NextResponse.json({ error: 'Annonce introuvable' }, { status: 404 })
-  if (type === 'vehicule' && parsed.data.statut === 'actif' && 'statut_carte_grise' in annonce && annonce.statut_carte_grise !== 'vérifié') {
-    return NextResponse.json({ error: 'La carte grise doit être vérifiée avant de valider cette annonce.' }, { status: 409 })
+  if (type === 'vehicule' && parsed.data.statut === 'actif') {
+    const vehicleListing = annonce as unknown as { vehicule_transporteur_id: string | null }
+    if (!vehicleListing.vehicule_transporteur_id) {
+      return NextResponse.json({ error: 'Cette annonce doit être reliée à un véhicule de profil vérifié.' }, { status: 409 })
+    }
+    const { data: vehicleProfile, error: vehicleProfileError } = await supabase
+      .from('vehicules_transporteur')
+      .select('statut_verification')
+      .eq('id', vehicleListing.vehicule_transporteur_id)
+      .maybeSingle()
+    if (vehicleProfileError) return NextResponse.json({ error: vehicleProfileError.message }, { status: 500 })
+    if (vehicleProfile?.statut_verification !== 'vérifié') {
+      return NextResponse.json({ error: 'La carte grise du véhicule de profil doit être vérifiée avant de valider cette annonce.' }, { status: 409 })
+    }
   }
 
   const { error } = await supabase.from(table).update({

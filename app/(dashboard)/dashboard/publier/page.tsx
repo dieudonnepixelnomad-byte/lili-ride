@@ -104,10 +104,14 @@ export default function PublierPage() {
     }
     setVehicules(vehiculesData as VehiculeTransporteur[])
 
-    // Covoiturage : CNI + permis + véhicule vérifié requis.
-    // Colis et location : un véhicule déjà enregistré est requis.
+    // Toute publication réutilise la conformité déjà obtenue par le véhicule.
+    const verifiedVehicules = vehiculesData.filter(v => v.statut_verification === 'vérifié')
+    if (verifiedVehicules.length === 0) {
+      setVerifStatus('vehicule_manquant'); return
+    }
+
     if (type !== 'covoiturage') {
-      setSelectedVehiculeId(vehiculesData[0].id)
+      setSelectedVehiculeId(verifiedVehicules[0].id)
       setVerifStatus('ok')
       return
     }
@@ -121,11 +125,6 @@ export default function PublierPage() {
     if (profil.statut_permis === 'rejeté') {
       setMotifRejetPermis(profil.motif_rejet_permis ?? '')
       setVerifStatus('permis_rejeté'); return
-    }
-
-    const verifiedVehicules = vehiculesData.filter(v => v.statut_verification === 'vérifié')
-    if (verifiedVehicules.length === 0) {
-      setVerifStatus('vehicule_manquant'); return
     }
 
     setSelectedVehiculeId(verifiedVehicules[0].id)
@@ -392,7 +391,7 @@ export default function PublierPage() {
               }
             }} required>
               {vehicules
-                .filter(v => serviceType !== 'covoiturage' || v.statut_verification === 'vérifié')
+                .filter(v => v.statut_verification === 'vérifié')
                 .map(v => (
                   <option key={v.id} value={v.id}>
                     {v.marque && v.modele ? `${v.marque} ${v.modele}` : 'Véhicule'}{v.type_vehicule ? ` (${v.type_vehicule})` : ''}{v.plaque ? ` — ${v.plaque}` : ''}

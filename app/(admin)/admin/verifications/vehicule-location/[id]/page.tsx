@@ -3,7 +3,6 @@ import { notFound } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import StatusBadge from '@/components/shared/StatusBadge'
 import Avatar from '@/components/shared/Avatar'
-import VerificationActions from '@/components/shared/VerificationActions'
 
 interface Props {
   params: Promise<{ id: string }>
@@ -131,9 +130,9 @@ export default async function AdminVerificationVehiculeLocationPage({ params }: 
         </div>
       )}
 
-      {vehicule.statut_carte_grise === 'en_attente' && (
-        <VerificationActions id={id} type="vehicule-location" />
-      )}
+      <div className="notice" style={{ marginTop: 24 }}>
+        La carte grise est désormais vérifiée une seule fois depuis le véhicule de profil. Cette ancienne fiche est conservée à titre d’historique.
+      </div>
     </>
   )
 }

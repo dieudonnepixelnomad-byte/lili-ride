@@ -122,13 +122,14 @@ export default async function AdminAnnonceDetailPage({ params }: Props) {
 
   const { data: vehicule } = await supabase
     .from('vehicules')
-    .select('*, users!vehicules_user_id_fkey(nom, telephone, whatsapp, email, ville, photo_url)')
+    .select('*, users!vehicules_user_id_fkey(nom, telephone, whatsapp, email, ville, photo_url), vehicules_transporteur(id, statut_verification)')
     .eq('id', id)
     .single()
   if (!vehicule) notFound()
 
   const raw = vehicule as unknown as Record<string, unknown>
   const owner = raw.users as Owner | null
+  const transportVehicle = raw.vehicules_transporteur as { id: string; statut_verification: string } | null
   const photos = (vehicule.photos_urls as string[] | null) ?? []
 
   return (
@@ -172,7 +173,7 @@ export default async function AdminAnnonceDetailPage({ params }: Props) {
             <Row label="Lieu" value={vehicule.lieu_label} />
             <Row label="Tarif" value={`${vehicule.prix_jour.toLocaleString('fr-FR')} FCFA / jour`} />
             <Row label="Disponibilité" value={vehicule.disponible ? 'Disponible' : 'Indisponible'} />
-            <Row label="Carte grise" value={<StatusBadge statut={vehicule.statut_carte_grise} />} />
+            <Row label="Carte grise du véhicule" value={transportVehicle ? <StatusBadge statut={transportVehicle.statut_verification} /> : 'Véhicule de profil non lié'} />
             <Row label="Équipements" value={(vehicule.equipements as string[] | null)?.join(', ') ?? '—'} />
             <Row label="Description" value={vehicule.description ?? '—'} />
           </div>
@@ -181,9 +182,9 @@ export default async function AdminAnnonceDetailPage({ params }: Props) {
       </div>
 
       <ModerationHistory annonce={raw} />
-      {vehicule.statut_carte_grise !== 'vérifié' ? (
+      {transportVehicle?.statut_verification !== 'vérifié' ? (
         <div className="notice warn" style={{ marginTop: 24 }}>
-          <div>La carte grise doit être vérifiée avant l’activation publique. <Link href={`/admin/verifications/vehicule-location/${id}`} style={{ color: 'inherit', textDecoration: 'underline' }}>Examiner la carte grise →</Link></div>
+          <div>La carte grise du véhicule de profil doit être vérifiée avant l’activation publique. {transportVehicle ? <Link href={`/admin/verifications/vehicule/${transportVehicle.id}`} style={{ color: 'inherit', textDecoration: 'underline' }}>Examiner le véhicule →</Link> : null}</div>
         </div>
       ) : null}
       <AnnonceModerationActions id={id} type="vehicule" statut={vehicule.statut} />

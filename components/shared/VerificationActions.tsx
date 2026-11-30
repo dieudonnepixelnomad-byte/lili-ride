@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 
 interface Props {
   id: string
-  type: 'cni' | 'permis' | 'vehicule' | 'vehicule-location'
+  type: 'cni' | 'permis' | 'vehicule'
 }
 
 export default function VerificationActions({ id, type }: Props) {
@@ -16,7 +16,6 @@ export default function VerificationActions({ id, type }: Props) {
 
   function buildPatchUrl() {
     if (type === 'vehicule') return `/api/admin/verifications/vehicule/${id}`
-    if (type === 'vehicule-location') return `/api/admin/verifications/vehicule-location/${id}`
     return `/api/admin/verifications/${id}`
   }
 
@@ -24,21 +23,20 @@ export default function VerificationActions({ id, type }: Props) {
     if (type === 'cni') return { champ: 'cni', statut: 'vérifié' }
     if (type === 'permis') return { champ: 'permis', statut: 'vérifié' }
     if (type === 'vehicule') return { statut_verification: 'vérifié' }
-    return { statut_carte_grise: 'vérifié' }
+    return { statut_verification: 'vérifié' }
   }
 
   function buildRejeterBody(motif: string) {
     if (type === 'cni') return { champ: 'cni', statut: 'rejeté', motif_rejet: motif }
     if (type === 'permis') return { champ: 'permis', statut: 'rejeté', motif_rejet: motif }
     if (type === 'vehicule') return { statut_verification: 'rejeté', motif_rejet: motif }
-    return { statut_carte_grise: 'rejeté', motif_rejet_cg: motif }
+    return { statut_verification: 'rejeté', motif_rejet: motif }
   }
 
   const labelEntity = {
     cni: 'la CNI',
     permis: 'le permis',
     vehicule: 'le véhicule',
-    'vehicule-location': 'la carte grise',
   }[type]
 
   async function approuver() {

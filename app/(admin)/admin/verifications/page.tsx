@@ -17,7 +17,6 @@ export default async function AdminVerificationsPage({ searchParams }: { searchP
   const [
     { data: profils, error: profilsError },
     { data: vehiculesTransporteur, error: vtError },
-    { data: vehiculesLocation, error: vlError },
   ] = await Promise.all([
     supabase
       .from('profils_transporteur')
@@ -27,41 +26,32 @@ export default async function AdminVerificationsPage({ searchParams }: { searchP
       .from('vehicules_transporteur')
       .select('*, users!vehicules_transporteur_user_id_fkey(nom, telephone, ville, photo_url)')
       .order('created_at', { ascending: false }),
-    supabase
-      .from('vehicules')
-      .select('*, users!vehicules_user_id_fkey(nom, telephone, ville, photo_url)')
-      .order('created_at', { ascending: false }),
   ])
 
   if (profilsError) console.error('[admin/verifications] profils error:', profilsError)
   if (vtError) console.error('[admin/verifications] vehicules_transporteur error:', vtError)
-  if (vlError) console.error('[admin/verifications] vehicules error:', vlError)
 
   const cniEnAttenteItems = profils?.filter(p => p.statut_cni === 'en_attente') ?? []
   const permisEnAttenteItems = profils?.filter(p => p.statut_permis === 'en_attente') ?? []
   const vtEnAttenteItems = vehiculesTransporteur?.filter(v => v.statut_verification === 'en_attente') ?? []
-  const vlEnAttenteItems = vehiculesLocation?.filter(v => v.statut_carte_grise === 'en_attente') ?? []
 
   const cniAutresItems = profils?.filter(p => p.statut_cni !== 'non_soumis' && p.statut_cni !== 'en_attente') ?? []
   const permisAutresItems = profils?.filter(p => p.statut_permis !== 'non_soumis' && p.statut_permis !== 'en_attente') ?? []
   const vtAutresItems = vehiculesTransporteur?.filter(v => v.statut_verification !== 'non_soumis' && v.statut_verification !== 'en_attente') ?? []
-  const vlAutresItems = vehiculesLocation?.filter(v => v.statut_carte_grise !== 'non_soumis' && v.statut_carte_grise !== 'en_attente') ?? []
 
   const pageStart = (currentPage - 1) * pageSize
   const pageEnd = pageStart + pageSize
   const cniEnAttente = cniEnAttenteItems.slice(pageStart, pageEnd)
   const permisEnAttente = permisEnAttenteItems.slice(pageStart, pageEnd)
   const vtEnAttente = vtEnAttenteItems.slice(pageStart, pageEnd)
-  const vlEnAttente = vlEnAttenteItems.slice(pageStart, pageEnd)
   const cniAutres = cniAutresItems.slice(pageStart, pageEnd)
   const permisAutres = permisAutresItems.slice(pageStart, pageEnd)
   const vtAutres = vtAutresItems.slice(pageStart, pageEnd)
-  const vlAutres = vlAutresItems.slice(pageStart, pageEnd)
 
-  const totalEnAttente = cniEnAttenteItems.length + permisEnAttenteItems.length + vtEnAttenteItems.length + vlEnAttenteItems.length
-  const totalHistorique = cniAutresItems.length + permisAutresItems.length + vtAutresItems.length + vlAutresItems.length
-  const pendingPages = Math.max(...[cniEnAttenteItems, permisEnAttenteItems, vtEnAttenteItems, vlEnAttenteItems].map(items => Math.ceil(items.length / pageSize)))
-  const historyPages = Math.max(...[cniAutresItems, permisAutresItems, vtAutresItems, vlAutresItems].map(items => Math.ceil(items.length / pageSize)))
+  const totalEnAttente = cniEnAttenteItems.length + permisEnAttenteItems.length + vtEnAttenteItems.length
+  const totalHistorique = cniAutresItems.length + permisAutresItems.length + vtAutresItems.length
+  const pendingPages = Math.max(...[cniEnAttenteItems, permisEnAttenteItems, vtEnAttenteItems].map(items => Math.ceil(items.length / pageSize)))
+  const historyPages = Math.max(...[cniAutresItems, permisAutresItems, vtAutresItems].map(items => Math.ceil(items.length / pageSize)))
 
   type UserInfo = { nom: string; telephone: string; ville: string; photo_url?: string } | null
 
@@ -191,50 +181,6 @@ export default async function AdminVerificationsPage({ searchParams }: { searchP
         </>
       )}
 
-      {/* Véhicules location en attente */}
-      {vlEnAttente.length > 0 && (
-        <>
-          <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--ink)', marginBottom: 12 }}>
-            Véhicules location — carte grise en attente ({vlEnAttente.length})
-          </div>
-          <div className="card" style={{ marginBottom: 32 }}>
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Propriétaire</th>
-                  <th>Véhicule</th>
-                  <th>Soumis le</th>
-                  <th>Statut</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {vlEnAttente.map(v => {
-                  const u = (v as Record<string, unknown>).users as UserInfo
-                  return (
-                    <tr key={v.id}>
-                      <td>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                          {u && <Avatar nom={u.nom} size="sm" />}
-                          <div>
-                            <div style={{ fontWeight: 500, color: 'var(--ink)' }}>{u?.nom ?? '—'}</div>
-                            <div style={{ fontSize: 12, color: 'var(--ink-3)' }}>{u?.telephone}</div>
-                          </div>
-                        </div>
-                      </td>
-                      <td style={{ fontSize: 13.5 }}>{v.marque} {v.modele}</td>
-                      <td style={{ fontSize: 13.5, color: 'var(--ink-3)' }}>{formatDate(v.created_at)}</td>
-                      <td><StatusBadge statut={v.statut_carte_grise} /></td>
-                      <td><Link href={`/admin/verifications/vehicule-location/${v.id}`} className="btn btn-primary btn-sm">Vérifier</Link></td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        </>
-      )}
-
       <Pagination currentPage={currentPage} totalCount={totalEnAttente} totalPages={pendingPages} pageSize={pageSize} hideRange label="dossiers en attente" buildHref={page => `/admin/verifications?page=${page}`} />
 
       {totalEnAttente === 0 && (
@@ -244,7 +190,7 @@ export default async function AdminVerificationsPage({ searchParams }: { searchP
       )}
 
       {/* Historique */}
-      {(cniAutresItems.length > 0 || permisAutresItems.length > 0 || vtAutresItems.length > 0 || vlAutresItems.length > 0) && (
+      {(cniAutresItems.length > 0 || permisAutresItems.length > 0 || vtAutresItems.length > 0) && (
         <>
           <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--ink)', marginBottom: 12 }}>Historique</div>
           <div className="card">
@@ -307,23 +253,6 @@ export default async function AdminVerificationsPage({ searchParams }: { searchP
                       <td style={{ fontSize: 13.5 }}>{v.marque ? `${v.marque} ${v.modele ?? ''}` : '—'}</td>
                       <td><StatusBadge statut={v.statut_verification} /></td>
                       <td><Link href={`/admin/verifications/vehicule/${v.id}`} className="btn btn-ghost btn-sm">Voir</Link></td>
-                    </tr>
-                  )
-                })}
-                {vlAutres.map(v => {
-                  const u = (v as Record<string, unknown>).users as { nom: string; photo_url?: string } | null
-                  return (
-                    <tr key={`vl-${v.id}`}>
-                      <td>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                          {u && <Avatar nom={u.nom} size="sm" />}
-                          <div style={{ fontWeight: 500, color: 'var(--ink)' }}>{u?.nom ?? '—'}</div>
-                        </div>
-                      </td>
-                      <td style={{ fontSize: 13, color: 'var(--ink-3)' }}>Véhicule location</td>
-                      <td style={{ fontSize: 13.5 }}>{v.marque} {v.modele}</td>
-                      <td><StatusBadge statut={v.statut_carte_grise} /></td>
-                      <td><Link href={`/admin/verifications/vehicule-location/${v.id}`} className="btn btn-ghost btn-sm">Voir</Link></td>
                     </tr>
                   )
                 })}

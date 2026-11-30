@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
 
   const { data: vehiculeProfil } = await supabase
     .from('vehicules_transporteur')
-    .select('marque, modele, annee, couleur, carburant, boite, nb_places, equipements, carte_grise_url, photos_vehicule_urls, photo_vehicule_url')
+    .select('marque, modele, annee, couleur, carburant, boite, nb_places, equipements, statut_verification, photos_vehicule_urls, photo_vehicule_url')
     .eq('id', parsed.data.vehicule_transporteur_id)
     .eq('user_id', user.id)
     .single()
@@ -52,6 +52,9 @@ export async function POST(req: NextRequest) {
   }
   if (!vehiculeProfil.marque || !vehiculeProfil.modele || !vehiculeProfil.nb_places) {
     return NextResponse.json({ error: 'Complétez la marque, le modèle et le nombre de places dans Mes véhicules avant de publier.' }, { status: 400 })
+  }
+  if (vehiculeProfil.statut_verification !== 'vérifié') {
+    return NextResponse.json({ error: 'La carte grise de ce véhicule doit être vérifiée une seule fois dans Mes véhicules avant de publier une location.' }, { status: 403 })
   }
 
   // `photo_vehicule_url` is retained for vehicles created before migration 014.
@@ -73,11 +76,9 @@ export async function POST(req: NextRequest) {
       nb_places: vehiculeProfil.nb_places,
       equipements: vehiculeProfil.equipements,
       photos_urls: photoUrls,
-      carte_grise_url: vehiculeProfil.carte_grise_url,
       user_id: user.id,
       disponible: true,
       statut: 'en_attente',
-      statut_carte_grise: vehiculeProfil.carte_grise_url ? 'en_attente' : 'non_soumis',
     })
     .select()
     .single()
