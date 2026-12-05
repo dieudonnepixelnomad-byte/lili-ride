@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/server'
 // import DemandeForm from '@/components/shared/DemandeForm'
 import DirectContactCard from '@/components/shared/DirectContactCard'
 import PhotoLightbox from '@/components/shared/PhotoLightbox'
+import VehicleInfoHighlight from '@/components/shared/VehicleInfoHighlight'
 import type { Vehicule } from '@/types'
 
 interface Props {
@@ -64,6 +65,8 @@ export default async function LocationDetailPage({ params }: Props) {
                 </div>
               )}
             </div>
+
+            <VehicleInfoHighlight vehicle={v} context="location" />
 
             <div style={{ display: 'flex', gap: 24, marginTop: 28 }}>
               <div>

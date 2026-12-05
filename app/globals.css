@@ -714,10 +714,41 @@ p { margin: 0; color: var(--ink-2); text-wrap: pretty; }
 .detail-form { position: sticky; top: 90px; }
 .pickup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 24px; }
 
+/* The vehicle sheet brings decision-critical characteristics together. */
+.vehicle-highlight-wrap {
+  margin-top: 32px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--primary) 28%, var(--line));
+  border-radius: var(--r-lg);
+  background: linear-gradient(135deg, var(--primary-tint) 0%, var(--surface) 58%);
+  box-shadow: var(--shadow-xs);
+}
+/* Legacy compact summary immediately preceding the new sheet is hidden to avoid duplicate facts. */
+.card:has(+ .vehicle-highlight-wrap) { display: none; }
+.vehicle-highlight { padding: 22px; }
+.vehicle-highlight__heading { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+.vehicle-highlight__eyebrow { margin: 0 0 5px; font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--primary); }
+.vehicle-highlight h2 { margin: 0; font-family: var(--font-serif); font-size: clamp(21px, 2.5vw, 27px); font-weight: 500; color: var(--ink); }
+.vehicle-highlight__availability { display: grid; min-width: 82px; padding: 8px 10px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-deep); text-align: center; }
+.vehicle-highlight__availability strong { font-family: var(--font-serif); font-size: 24px; line-height: 1; }
+.vehicle-highlight__availability span { margin-top: 3px; font-size: 10px; font-weight: 600; line-height: 1.15; text-transform: uppercase; letter-spacing: .04em; }
+.vehicle-highlight__facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; margin: 20px 0 0; border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; background: var(--line); }
+.vehicle-highlight__facts > div { min-width: 0; padding: 11px 13px; background: var(--surface); }
+.vehicle-highlight__facts dt { margin: 0; font-size: 10.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); }
+.vehicle-highlight__facts dd { margin: 4px 0 0; overflow-wrap: anywhere; font-size: 14px; font-weight: 600; color: var(--ink); }
+.vehicle-highlight__equipment { margin-top: 17px; }
+.vehicle-highlight__equipment > span { display: block; margin-bottom: 8px; font-size: 11px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); }
+.vehicle-highlight__equipment ul { display: flex; flex-wrap: wrap; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.vehicle-highlight__equipment li { padding: 5px 9px; border-radius: var(--r-pill); background: var(--surface); border: 1px solid var(--line); font-size: 12.5px; color: var(--ink-2); }
+.vehicle-highlight__photo { height: 230px; background: var(--surface-2); }
+.vehicle-highlight__photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.detail-layout > div > .vehicle-highlight { margin-top: 24px; border: 1px solid color-mix(in srgb, var(--primary) 28%, var(--line)); border-radius: var(--r-lg); background: linear-gradient(135deg, var(--primary-tint) 0%, var(--surface) 58%); box-shadow: var(--shadow-xs); }
+
 @media (max-width: 960px) {
   .detail-layout { grid-template-columns: 1fr; }
   .detail-form { position: static; }
   .pickup-grid { grid-template-columns: 1fr; }
+  .vehicle-highlight__facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* ---------- List pages ---------- */

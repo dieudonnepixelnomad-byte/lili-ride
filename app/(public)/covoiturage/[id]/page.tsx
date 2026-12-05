@@ -6,6 +6,7 @@ import UserProfileTrigger from '@/components/shared/UserProfileTrigger'
 // import DemandeForm from '@/components/shared/DemandeForm'
 import DirectContactCard from '@/components/shared/DirectContactCard'
 import TrajetMapWrapper from '@/components/shared/TrajetMapWrapper'
+import VehicleInfoHighlight from '@/components/shared/VehicleInfoHighlight'
 import type { Trajet } from '@/types'
 
 interface Props {
@@ -22,7 +23,7 @@ export default async function CovoiturageDetailPage({ params }: Props) {
 
   const { data: trajet } = await supabase
     .from('trajets')
-    .select('*, users!trajets_user_id_fkey(id, nom, telephone, whatsapp, ville, photo_url), vehicules_transporteur(id, nb_places, photo_vehicule_url, marque, modele, type_vehicule, plaque)')
+    .select('*, users!trajets_user_id_fkey(id, nom, telephone, whatsapp, ville, photo_url), vehicules_transporteur(id, nb_places, photo_vehicule_url, marque, modele, type_vehicule, plaque, annee, couleur, carburant, boite, equipements)')
     .eq('id', id)
     .eq('type', 'covoiturage')
     .eq('statut', 'actif')
@@ -155,6 +156,17 @@ export default async function CovoiturageDetailPage({ params }: Props) {
             )}
 
             {/* Conducteur */}
+            {t.vehicules_transporteur && (
+              <div className="vehicle-highlight-wrap">
+                {photoVehiculeUrl && (
+                  <div className="vehicle-highlight__photo">
+                    <img src={photoVehiculeUrl} alt={`Véhicule ${[t.vehicules_transporteur.marque, t.vehicules_transporteur.modele].filter(Boolean).join(' ')}`} />
+                  </div>
+                )}
+                <VehicleInfoHighlight vehicle={t.vehicules_transporteur} availableSeats={t.places_dispo ?? null} context="covoiturage" />
+              </div>
+            )}
+
             {t.users && (
               <div className="card card-pad" style={{ marginTop: 32 }}>
                 <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 16, color: 'var(--ink)' }}>Conducteur</div>

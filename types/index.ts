@@ -116,7 +116,7 @@ export interface Trajet {
   modere_le?: string
   created_at: string
   users?: Pick<User, 'id' | 'nom' | 'telephone' | 'whatsapp' | 'ville' | 'photo_url' | 'email'>
-  vehicules_transporteur?: Pick<VehiculeTransporteur, 'id' | 'nb_places' | 'photo_vehicule_url' | 'marque' | 'modele' | 'type_vehicule' | 'plaque'>
+  vehicules_transporteur?: Pick<VehiculeTransporteur, 'id' | 'nb_places' | 'photo_vehicule_url' | 'marque' | 'modele' | 'type_vehicule' | 'plaque' | 'annee' | 'couleur' | 'carburant' | 'boite' | 'equipements'>
 }
 
 export interface Vehicule {
@@ -130,6 +130,7 @@ export interface Vehicule {
   nb_places: number
   carburant?: Carburant
   boite?: Boite
+  equipements?: string[]
   lieu_label: string
   lieu_lat?: number
   lieu_lng?: number
