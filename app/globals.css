@@ -744,6 +744,17 @@ p { margin: 0; color: var(--ink-2); text-wrap: pretty; }
 .vehicle-highlight__photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .detail-layout > div > .vehicle-highlight { margin-top: 24px; border: 1px solid color-mix(in srgb, var(--primary) 28%, var(--line)); border-radius: var(--r-lg); background: linear-gradient(135deg, var(--primary-tint) 0%, var(--surface) 58%); box-shadow: var(--shadow-xs); }
 
+/* Payment/contact identity: operator colors aid rapid recognition without becoming the action color. */
+.payment-contact { padding: 14px; border: 1px solid var(--line); border-left-width: 4px; border-radius: var(--r-md); background: var(--surface-2); }
+.payment-contact--orange { border-left-color: #FF7900; }
+.payment-contact--mtn { border-left-color: #FFCC00; }
+.payment-contact__identity { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 7px; }
+.payment-contact__operator { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: var(--r-pill); font-size: 11px; font-weight: 700; letter-spacing: .025em; }
+.payment-contact--orange .payment-contact__operator { background: #FF7900; color: #fff; }
+.payment-contact--mtn .payment-contact__operator { background: #FFCC00; color: #1C1C1C; }
+.payment-contact__owner { font-size: 11.5px; font-weight: 600; color: var(--ink-3); letter-spacing: .03em; text-transform: uppercase; }
+.payment-contact__number { margin-bottom: 10px; font-family: var(--font-mono); font-size: 15px; font-weight: 600; color: var(--ink); }
+
 @media (max-width: 960px) {
   .detail-layout { grid-template-columns: 1fr; }
   .detail-form { position: static; }
