@@ -3,22 +3,13 @@ import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 
 const patchSchema = z.object({
-  marque: z.string().min(1).optional(),
-  modele: z.string().min(1).optional(),
-  annee: z.number().int().min(1990).optional().nullable(),
-  couleur: z.string().optional().nullable(),
-  nb_places: z.number().int().min(1).optional(),
-  carburant: z.enum(['essence', 'diesel', 'hybride']).optional().nullable(),
-  boite: z.enum(['manuelle', 'automatique']).optional().nullable(),
   lieu_label: z.string().trim().min(2).optional(),
   lieu_lat: z.number().optional().nullable(),
   lieu_lng: z.number().optional().nullable(),
   prix_jour: z.number().positive().optional(),
-  photos_urls: z.array(z.string()).min(1).optional(),
-  equipements: z.array(z.string()).optional().nullable(),
   description: z.string().optional().nullable(),
   disponible: z.boolean().optional(),
-})
+}).strict()
 
 async function getOwned(supabase: Awaited<ReturnType<typeof createClient>>, id: string, userId: string) {
   const { data } = await supabase.from('vehicules').select('id, user_id').eq('id', id).single()
@@ -39,6 +30,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const parsed = patchSchema.safeParse(body)
   if (!parsed.success) return NextResponse.json({ error: 'Données invalides', details: parsed.error.flatten() }, { status: 400 })
 
+  // Vehicle identity, features and photographs are intentionally absent here.
+  // They belong to vehicules_transporteur, the single verified vehicle record.
   const { error } = await supabase.from('vehicules').update({
     ...parsed.data,
     statut: 'en_attente',
